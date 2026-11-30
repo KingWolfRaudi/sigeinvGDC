@@ -201,3 +201,21 @@ vistas con `@vite` devolvían 500 — `ViteManifestNotFoundException`).
 (2) DAST autenticado en staging con navegador (R4), (3) confirmación
 explícita del usuario sobre R1–R9 (§9 y `SECURITY.md` §4). Después de esos
 cambios, re-ejecutar T3/T4/T5 porque cambian artefactos y cifras.
+
+### Despliegue a producción (2026-11-30, decisión y credenciales del usuario)
+
+- **`82a7086` (Laravel 10.50.2) → `b12247b` (Laravel 13.44.1)** en
+  172.17.11.31 vía fast-forward + `composer install --no-dev` (runbook §10
+  con backups, notas y rollback). Smoke: `/login` 200 + CSP, `/` 302,
+  assets 200, `migrate` sin cambios, `laravel.log` sin errores nuevos.
+- **Gate en caliente:** `composer audit` detectó **5 CVEs de symfony
+  publicados el 2026-11-25** (§5 de `SECURITY.md`) → bump a
+  `http-kernel v7.4.25` / `mailer v7.4.24` / `routing v7.4.24` (`b12247b`),
+  SBOM regenerado, tests en verde, CI en verde en ambas ramas. El gate
+  bloqueó el despliegue dos veces antes de dejar pasar la versión parcheada
+  (comportamiento esperado).
+- **Efectos operativos:** re-login de todos los usuarios (sesión `json`),
+  `LOG_LEVEL=warning`, composer en servidor requiere
+  `COMPOSER_MAX_PARALLEL_HTTP=1` (proxy corporativo).
+- **Siguen abiertos:** R1 (TLS), R4 (DAST staging), R7 (PHP 8.3.6 en
+  producción), R9 (Composer 2.10.0 en servidor).

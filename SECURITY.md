@@ -1,15 +1,15 @@
 # SECURITY.md — sigeinvGDC
 
-> **Alcance:** repositorio local y rama `Dev-branch`. La producción (172.17.11.31) no se modifica en este ciclo.
-> **Última revisión:** 2026-11-25 · **Próxima revisión global:** 2027-02-24
+> **Alcance:** repositorio local, rama `Dev-branch` y **despliegues aprobados por el responsable** a producción (172.17.11.31). Último despliegue aprobado: **2026-11-30** (`b12247b`, Laravel 13.44.1 — runbook §10).
+> **Última revisión:** 2026-11-30 · **Próxima revisión global:** 2027-02-24
 
 ## 1. Versiones soportadas
 
 | Componente | Versión en el proyecto | Mínimo recomendado | Notas |
 |---|---|---|---|
-| PHP | 8.3.36 (local) · CI fija **8.3.37** | **8.3.37** (release de seguridad 2026-11-19, fuente: php.net releases 8.3) | Soporte de seguridad 8.3 hasta 2027-12-31 · ver R7 |
-| Laravel | **13.44.1** | ≥ **13.27.0** (GHSA-f9x3-7vq9-cph6; NVD cita 13.29.0 — ver §5) | Soporte de seguridad hasta 2028-03-17 |
-| Composer (local) | 2.9.4 | **≥ 2.10.3** | ⚠️ 2.9.4 afectado por CVE-2026-59944 (ver R9); el CI instala el Composer actual de `setup-php` |
+| PHP | 8.3.36 (local) · CI fija **8.3.37** · **8.3.6 (producción, 2026-11-30)** | **8.3.37** (release de seguridad 2026-11-19, fuente: php.net releases 8.3) | Soporte de seguridad 8.3 hasta 2027-12-31 · ver R7 |
+| Laravel | **13.44.1** (local, CI y **producción desde 2026-11-30**) | ≥ **13.27.0** (GHSA-f9x3-7vq9-cph6; NVD cita 13.29.0 — ver §5) | Soporte de seguridad hasta 2028-03-17 |
+| Composer (local) | 2.9.4 · **2.10.0 (producción)** | **≥ 2.10.3** | ⚠️ 2.9.4 afectado por CVE-2026-59944 (ver R9); el CI instala el Composer actual de `setup-php` |
 | gitleaks (CI) | **8.30.1** | 8.30.1 | Descarga verificada por SHA-256 en el workflow |
 | PHPUnit | 12.5.44 | ≥ 12.5 | Sin advisories |
 
@@ -23,7 +23,7 @@
 - **CSRF:** middleware `PreventRequestForgery` activo en el grupo web (Laravel 13).
 - **CORS:** allowlist explícita (`APP_URL` / `CORS_ALLOWED_ORIGINS`), métodos y cabeceras acotados.
 - **Secretos:** `.env` fuera de git; `gitleaks` limpio en repo e historial.
-- **Dependencias:** `composer audit --locked` → **0 advisories** (2026-11-24). SBOM CycloneDX en [`docs/sbom/composer-sbom.json`](docs/sbom/composer-sbom.json) (148 componentes, 1:1 con `composer.lock`).
+- **Dependencias:** `composer audit --locked` → **0 advisories** (2026-11-30, tras el bump de symfony de §5). SBOM CycloneDX en [`docs/sbom/composer-sbom.json`](docs/sbom/composer-sbom.json) (148 componentes, 1:1 con `composer.lock`).
 
 ## 3. Waivers activos
 
@@ -42,9 +42,9 @@
 | R4 | SAST/DAST parciales | Hallazgos no detectados automáticamente | `php -l` (167 ficheros), grep dirigido (SQL crudo, eval/exec, deserialización, `verify=false`), **SAST one-off PHPStan 2.3.7 nivel 1 → 0 hallazgos** (app/routes/scripts; mágicas Eloquent/Livewire excluidas), ZAP baseline local (0 FAIL / 6 WARN revisados). Larastan excluido del CI por decisión del usuario; DAST autenticado contra staging no ejecutado (no hay staging y producción no se toca) | 2027-02-24 |
 | R5 | Permisos de `dependencias` reutilizan `ver-departamentos` | Granularidad menor de la deseada | Aceptado en F1 §4.7; sin ampliación de alcance en este ciclo | 2027-02-24 |
 | R6 | `activity_log` guarda IP y user-agent | Dato personal en logs de auditoría | Acceso restringido a `admin-auditoria` (ruta, controlador, componente y UI); exportaciones con el mismo permiso; **retención automatizada a 12 meses** (`activitylog:clean --days=365` programado en `app/Console/Kernel.php` + test) | 2027-02-24 |
-| R7 | Runtime local 8.3.36 < 8.3.37 | Correcciones de seguridad de la rama 8.3 sin aplicar en el entorno local | CI fija 8.3.37; **actualizar Laragon antes del despliegue** | **2026-12-13** |
+| R7 | Runtime local 8.3.36 y **producción 8.3.6** < 8.3.37 | Correcciones de seguridad de la rama 8.3 sin aplicar en local ni en el servidor (producción corre el paquete Ubuntu `php8.3`, build 2026-10-19) | CI fija 8.3.37; **actualizar Laragon y el PHP de producción antes del próximo despliegue** | **2026-12-13** |
 | R8 | Límites de recursos dependen de PHP/nginx | Agotamiento de recursos por payloads grandes; headers en estáticos fuera de la app | `ValidatePostSize` + validación estricta del reporte masivo + paginación; revisar `post_max_size`/`client_max_body_size`/`expose_php=Off`/headers en despliegue | 2027-02-24 |
-| R9 | Composer local 2.9.4 afectado por CVE-2026-59944 (media, 6.1) | Riesgo de permisos/rutas en `vendor/bin` al instalar paquetes con binarios enlazados fuera del paquete | Es **herramienta de build local**, no runtime; el CI usa el Composer actual de `setup-php` (≥2.10.3) y el `vendor/` se instala desde lock. **Actualizar Composer a ≥2.10.3 antes de la próxima actualización de dependencias** | **2026-12-13** |
+| R9 | Composer local 2.9.4 y **producción 2.10.0** afectados por CVE-2026-59944 (media, 6.1) | Riesgo de permisos/rutas en `vendor/bin` al instalar paquetes con binarios enlazados fuera del paquete | Es **herramienta de build**, no runtime; el CI usa el Composer actual de `setup-php` (≥2.10.3) y el `vendor/` se instala desde lock. **Actualizar Composer a ≥2.10.3 en local y en producción antes de la próxima actualización de dependencias** | **2026-12-13** |
 
 ## 5. CVEs considerados (verificación en fuentes primarias, 2026-11-24)
 
@@ -58,6 +58,8 @@
 
 > Los GHSA de PHP citados son **advisories del repositorio `php/php-src`** (visibles en GitHub) y **no** están en la GitHub Advisory Database global; por eso no aparecen en `composer audit` ni en Dependabot.
 > No se citan CVEs de los 65 avisos del baseline F2 porque el `composer.lock` actual ya no los contiene (`composer audit` = 0). El baseline histórico queda en [`PLAN.md`](PLAN.md) §6.b.
+>
+> **2026-11-25 (publicados) / 2026-11-30 (resueltos):** 5 advisories de symfony detectados por `composer audit` durante el despliegue a producción — **CVE-2026-133743** (`symfony/http-kernel`, headers reenviados → URLs de `asset()`/`absolute_url()`), **CVE-2026-133751** y **CVE-2026-133755** (`symfony/mailer`, bypass de `require_tls` / confianza tras STARTTLS ante MITM) y **CVE-2026-133746** y **CVE-2026-133754** (`symfony/routing`, `UrlGenerator` puede generar URLs hacia otro host). **Corregidos con bump a `http-kernel v7.4.25`, `mailer v7.4.24`, `routing v7.4.24`** (commit `b12247b`, runbook §10); `composer audit` = 0 en local, CI y producción.
 
 ## 6. Reporte de vulnerabilidades
 
@@ -67,10 +69,10 @@
 
 ## 7. Artefactos de verificación
 
-- SBOM: `docs/sbom/composer-sbom.json` (CycloneDX 1.5, 148 componentes, generado 2026-11-24, sincronizado 1:1 con `composer.lock`).
+- SBOM: `docs/sbom/composer-sbom.json` (CycloneDX 1.5, 148 componentes, generado 2026-11-24, regenerado 2026-11-30 tras el bump de symfony, sincronizado 1:1 con `composer.lock`).
 - DAST local: `docs/seguridad/zap-baseline.html`, `.json`, `.md` (ZAP 2.17.0, 2026-11-24, **0 FAIL / 6 WARN**).
 - Tests: `docs/seguridad/phpunit.xml` (32 tests, 110 assertions).
 - Runbook: `docs/runbook-seguridad-rollback.md` (despliegue, rotación de `APP_KEY`, TLS, rollback, incidentes).
 - Verificación SBOM en CI: `scripts/verify-sbom.php`.
 - Informe del gate F6: `docs/seguridad/informe-gate-F6.md`.
-- CI: `.github/workflows/ci.yml` (pint + phpunit + composer audit + gitleaks; Actions por commit SHA) — **en verde el 2026-11-25** (run `45630091929`, commit `39a4152`).
+- CI: `.github/workflows/ci.yml` (pint + phpunit + composer audit + gitleaks; Actions por commit SHA) — **en verde el 2026-11-30** en `main` y `Dev-branch` sobre `b12247b`; el run de `main` sobre `ca868d3` falló en `composer audit` por los advisories symfony de §5 (resueltos en `b12247b`).

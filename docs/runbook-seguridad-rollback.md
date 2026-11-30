@@ -25,12 +25,17 @@ composer audit --locked                # 0 advisories
 cp .env.example .env                   # solo si no existe; luego ajustar valores reales
 php artisan key:generate --force        # solo si APP_KEY está vacía (ver §5)
 php artisan config:cache
-php artisan route:cache
+php artisan route:cache                 # solo si routes/*.php no usa closures
 php artisan view:cache
 php artisan migrate --force             # tras backup de BD (§6)
 vendor/bin/pint --test
 vendor/bin/phpunit                     # 29 tests en verde
 ```
+
+> **Producción (proxy corporativo):** ejecutar composer con
+> `COMPOSER_ALLOW_SUPERUSER=1 COMPOSER_MAX_PARALLEL_HTTP=1` — el proxy
+> `172.16.1.8:3128` agota el CONNECT con descargas paralelas (error
+> `curl error 28 … Proxy CONNECT aborted due to timeout`; ver §10).
 
 ### Smoke test post-despliegue
 
@@ -137,3 +142,9 @@ en el servidor, no en el repo):
 | php.ini `expose_php` | `Off` | Refuerza la eliminación de `X-Powered-By` |
 | php.ini `session.cookie_secure` / `httponly` / `samesite` | `1` / `1` / `Lax` | Solo con TLS activo (R1) |
 | nginx `limit_req` (zona `/login`) | `10 r/s burst=20` | Refuerzo externo del rate limit de aplicación (CA-6) |
+
+## 10. Registro de despliegues
+
+| Fecha | Commit | De → a | Resultado | Notas |
+|---|---|---|---|---|
+| **2026-11-30** | `b12247b` | `82a7086` (Laravel 10.50.2, PHP 8.3.6) → **producción 172.17.11.31** (Laravel **13.44.1**) | ✅ `php artisan migrate` = *Nothing to migrate* · smoke `/login` **200** + CSP, `/` **302**, assets `/build` y `/livewire` **200** · `composer audit` 0 · SBOM 148:1:1 · CI verde en `main` y `Dev-branch` · **0 errores** en `laravel.log` desde el despliegue | Backups: `/var/backups/sigeinvGDC-20261130-061042/` (`db.sql.gz` + `app-previo.tar.gz` sin `node_modules`, permisos `700`). Ventana en mantenimiento ≈20 min (`php artisan down` → `up`). `LOG_LEVEL` `debug`→`warning` (§1). **Sesiones invalidadas** por `serialization=json` (ADR-001) → todos los usuarios deben re-login. `route:cache` omitido (closures en `routes/web.php`). Composer con `COMPOSER_MAX_PARALLEL_HTTP=1` (§2). Paquetes: `http-kernel v7.4.25`, `mailer/routing v7.4.24` (5 CVEs de §5 de `SECURITY.md`). Desviaciones abiertas: **R1** (sin TLS), **R7** (PHP 8.3.6), **R9** (Composer 2.10.0). Rollback: §6 (`git checkout 82a7086` + `composer install --no-dev` + restaurar `db.sql.gz` si hace falta) |
