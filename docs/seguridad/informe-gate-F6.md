@@ -224,5 +224,9 @@ cambios, re-ejecutar T3/T4/T5 porque cambian artefactos y cifras.
   2.11.3** (`self-update`, ≥2.10.3). Smoke en verde, `laravel.log` sin
   errores nuevos (20→20), `composer audit` 0 y SBOM 148:1:1 bajo el PHP
   nuevo. Registro en runbook §10.
-- **Siguen abiertos:** R1 (TLS), R4 (DAST staging) y **R7/R9 solo en el
-  entorno local** (Laragon PHP 8.3.36 y Composer 2.9.4).
+- **Mantenimiento R7+R9 local (2026-11-30):** Laragon actualizado a PHP
+  **8.3.37** (build oficial `windows.php.net`, SHA-256 verificado; Apache
+  `mod_php.conf` + CLI, paridad 49/49 módulos + Xdebug 3.5.3, `artisan
+  test` **32/110 en verde**) y Composer local **2.9.4 → 2.11.3**.
+  **R7 y R9 cerrados en local y producción.**
+- **Siguen abiertos:** R1 (TLS) y R4 (DAST staging).
