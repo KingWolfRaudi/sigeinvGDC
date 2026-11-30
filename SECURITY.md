@@ -7,9 +7,9 @@
 
 | Componente | Versión en el proyecto | Mínimo recomendado | Notas |
 |---|---|---|---|
-| PHP | 8.3.36 (local) · CI fija **8.3.37** · **8.3.6 (producción, 2026-11-30)** | **8.3.37** (release de seguridad 2026-11-19, fuente: php.net releases 8.3) | Soporte de seguridad 8.3 hasta 2027-12-31 · ver R7 |
+| PHP | 8.3.36 (local) · CI fija **8.3.37** · **8.3.6-0ubuntu0.24.04.14 = backport de upstream 8.3.37 (producción, 2026-11-30)** | **8.3.37** (release de seguridad 2026-11-19, fuente: php.net releases 8.3) | Producción: paquete **oficial de Ubuntu** `.14` (publicado 2026-11-19) con los **13/13 CVEs de 8.3.37** verificados en changelog — `php -v` muestra `8.3.6` por el versionado Ubuntu (ver R7). Soporte de seguridad 8.3 hasta 2027-12-31 |
 | Laravel | **13.44.1** (local, CI y **producción desde 2026-11-30**) | ≥ **13.27.0** (GHSA-f9x3-7vq9-cph6; NVD cita 13.29.0 — ver §5) | Soporte de seguridad hasta 2028-03-17 |
-| Composer (local) | 2.9.4 · **2.10.0 (producción)** | **≥ 2.10.3** | ⚠️ 2.9.4 afectado por CVE-2026-59944 (ver R9); el CI instala el Composer actual de `setup-php` |
+| Composer | 2.9.4 (local) · **2.11.3 (producción, 2026-11-30)** | **≥ 2.10.3** | ⚠️ local 2.9.4 afectado por CVE-2026-59944 (ver R9); producción actualizada con `composer self-update --2` (rollback: `composer self-update --rollback` → 2.10.0); el CI instala el Composer actual de `setup-php` |
 | gitleaks (CI) | **8.30.1** | 8.30.1 | Descarga verificada por SHA-256 en el workflow |
 | PHPUnit | 12.5.44 | ≥ 12.5 | Sin advisories |
 
@@ -42,9 +42,9 @@
 | R4 | SAST/DAST parciales | Hallazgos no detectados automáticamente | `php -l` (167 ficheros), grep dirigido (SQL crudo, eval/exec, deserialización, `verify=false`), **SAST one-off PHPStan 2.3.7 nivel 1 → 0 hallazgos** (app/routes/scripts; mágicas Eloquent/Livewire excluidas), ZAP baseline local (0 FAIL / 6 WARN revisados). Larastan excluido del CI por decisión del usuario; DAST autenticado contra staging no ejecutado (no hay staging y producción no se toca) | 2027-02-24 |
 | R5 | Permisos de `dependencias` reutilizan `ver-departamentos` | Granularidad menor de la deseada | Aceptado en F1 §4.7; sin ampliación de alcance en este ciclo | 2027-02-24 |
 | R6 | `activity_log` guarda IP y user-agent | Dato personal en logs de auditoría | Acceso restringido a `admin-auditoria` (ruta, controlador, componente y UI); exportaciones con el mismo permiso; **retención automatizada a 12 meses** (`activitylog:clean --days=365` programado en `app/Console/Kernel.php` + test) | 2027-02-24 |
-| R7 | Runtime local 8.3.36 y **producción 8.3.6** < 8.3.37 | Correcciones de seguridad de la rama 8.3 sin aplicar en local ni en el servidor (producción corre el paquete Ubuntu `php8.3`, build 2026-10-19) | CI fija 8.3.37; **actualizar Laragon y el PHP de producción antes del próximo despliegue** | **2026-12-13** |
+| R7 | ~~Runtime producción < 8.3.37~~ **Resuelto en producción (2026-11-30)**; **local 8.3.36 < 8.3.37** | Producción actualizada a `8.3.6-0ubuntu0.24.04.14` = **backport oficial de Ubuntu** de la release 8.3.37 (2026-11-19): **13/13 CVEs** verificados en el changelog instalado (RCE de sesión, FPM smuggling/status, Date UAF, Phar, SOAP…), **sin PPA de terceros**. **Falta solo el entorno local (Laragon 8.3.36)** | CI fija 8.3.37; **actualizar Laragon a 8.3.37** | **2026-12-13** |
 | R8 | Límites de recursos dependen de PHP/nginx | Agotamiento de recursos por payloads grandes; headers en estáticos fuera de la app | `ValidatePostSize` + validación estricta del reporte masivo + paginación; revisar `post_max_size`/`client_max_body_size`/`expose_php=Off`/headers en despliegue | 2027-02-24 |
-| R9 | Composer local 2.9.4 y **producción 2.10.0** afectados por CVE-2026-59944 (media, 6.1) | Riesgo de permisos/rutas en `vendor/bin` al instalar paquetes con binarios enlazados fuera del paquete | Es **herramienta de build**, no runtime; el CI usa el Composer actual de `setup-php` (≥2.10.3) y el `vendor/` se instala desde lock. **Actualizar Composer a ≥2.10.3 en local y en producción antes de la próxima actualización de dependencias** | **2026-12-13** |
+| R9 | ~~Composer producción < 2.10.3~~ **Resuelto en producción (2026-11-30)**; **local 2.9.4** afectado por CVE-2026-59944 (media, 6.1) | Riesgo de permisos/rutas en `vendor/bin` al instalar paquetes con binarios enlazados fuera del paquete (es **herramienta de build**, no runtime) | Producción: `composer self-update --2` → **2.11.3** (verificado con `composer audit` y `verify-sbom`). **Falta: actualizar Composer local a ≥2.10.3** (el CI ya usa ≥2.10.3) | **2026-12-13** |
 
 ## 5. CVEs considerados (verificación en fuentes primarias, 2026-11-24)
 

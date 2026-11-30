@@ -217,5 +217,12 @@ cambios, re-ejecutar T3/T4/T5 porque cambian artefactos y cifras.
 - **Efectos operativos:** re-login de todos los usuarios (sesión `json`),
   `LOG_LEVEL=warning`, composer en servidor requiere
   `COMPOSER_MAX_PARALLEL_HTTP=1` (proxy corporativo).
-- **Siguen abiertos:** R1 (TLS), R4 (DAST staging), R7 (PHP 8.3.6 en
-  producción), R9 (Composer 2.10.0 en servidor).
+- **Mantenimiento R7+R9 en producción (2026-11-30):** PHP
+  `8.3.6-0ubuntu0.24.04.13` → **`.14`** = backport oficial de Ubuntu de la
+  release upstream 8.3.37 (13/13 CVEs del 2026-11-19 verificados en el
+  changelog instalado; **sin PPA de terceros**) y Composer **2.10.0 →
+  2.11.3** (`self-update`, ≥2.10.3). Smoke en verde, `laravel.log` sin
+  errores nuevos (20→20), `composer audit` 0 y SBOM 148:1:1 bajo el PHP
+  nuevo. Registro en runbook §10.
+- **Siguen abiertos:** R1 (TLS), R4 (DAST staging) y **R7/R9 solo en el
+  entorno local** (Laragon PHP 8.3.36 y Composer 2.9.4).

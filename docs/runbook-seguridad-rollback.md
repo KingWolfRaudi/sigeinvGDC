@@ -118,8 +118,8 @@ php artisan migrate:rollback            # solo si hubo migraciones en el release
 |---|---|---|
 | `composer audit --locked` + gitleaks + pint + phpunit | cada PR (CI) | `.github/workflows/ci.yml` |
 | Purga de `activity_log` (retención 12 meses, R6) | diario (scheduler) | `activitylog:clean --days=365 --force` — programado en `app/Console/Kernel.php` |
-| Actualizar PHP a la última 8.3.x de seguridad | mensual | `php -v` vs php.net |
-| Actualizar Composer (≥2.10.3) | mensual | `composer --version` |
+| Actualizar PHP del servidor (backports oficiales Ubuntu) | mensual (tras cada release de PHP, 3er jueves) | `apt-get update && apt-get install --only-upgrade php8.3*` — verificar los CVEs de la release en `zcat /usr/share/doc/php8.3-common/changelog.Debian.gz` (evidencia en §10); **sin PPA de terceros** |
+| Actualizar Composer del servidor (≥2.10.3) | mensual | `COMPOSER_ALLOW_SUPERUSER=1 composer self-update --2` (rollback: `composer self-update --rollback`) |
 | Rotación `APP_KEY` | anual o ante incidente | §5 |
 | Revisar waivers W1 (2026-12-13), W2 (2027-02-13), R1–R9 | fechas en `SECURITY.md` | — |
 | Backup BD | diario | `mysqldump` (§6) |
@@ -147,4 +147,5 @@ en el servidor, no en el repo):
 
 | Fecha | Commit | De → a | Resultado | Notas |
 |---|---|---|---|---|
+| **2026-11-30** | `e9857c8` | Mantenimiento **R7+R9** (sin ventana de mantenimiento) | ✅ PHP `8.3.6-0ubuntu0.24.04.13` → **`.14`** = backport oficial de Ubuntu de upstream **8.3.37** (**13/13 CVEs** del 2026-11-19 verificados en changelog: RCE de sesión `CVE-2026-126714`/`115560`, FPM smuggling `CVE-2026-129289`, etc.) · Composer **2.10.0 → 2.11.3** · módulos PHP idénticos (56/56) · `php-fpm8.3 -t` OK + `active` · smoke `/login` **200**+CSP, `/` **302`, assets `/build` y `/livewire` **200** · **`laravel.log` 20→20 ERROR, 0 WARNING** · SBOM 148:1:1 · `composer audit` 0 (bajo PHP nuevo) | **Repo oficial Ubuntu, sin PPA de terceros** (Launchpad bloqueado desde el servidor — innecesario). Backup estado: `/var/backups/sigeinvGDC-phpupg-20261130-071340/`. Sync docs-only `b12247b..e9857c8`. Rollback PHP: los debs `.13` no estaban en cache (same-source security patch, riesgo mínimo); Composer: `composer self-update --rollback` (vuelve a 2.10.0). R7/R9 quedan abiertos **solo en local** |
 | **2026-11-30** | `b12247b` | `82a7086` (Laravel 10.50.2, PHP 8.3.6) → **producción 172.17.11.31** (Laravel **13.44.1**) | ✅ `php artisan migrate` = *Nothing to migrate* · smoke `/login` **200** + CSP, `/` **302**, assets `/build` y `/livewire` **200** · `composer audit` 0 · SBOM 148:1:1 · CI verde en `main` y `Dev-branch` · **0 errores** en `laravel.log` desde el despliegue | Backups: `/var/backups/sigeinvGDC-20261130-061042/` (`db.sql.gz` + `app-previo.tar.gz` sin `node_modules`, permisos `700`). Ventana en mantenimiento ≈20 min (`php artisan down` → `up`). `LOG_LEVEL` `debug`→`warning` (§1). **Sesiones invalidadas** por `serialization=json` (ADR-001) → todos los usuarios deben re-login. `route:cache` omitido (closures en `routes/web.php`). Composer con `COMPOSER_MAX_PARALLEL_HTTP=1` (§2). Paquetes: `http-kernel v7.4.25`, `mailer/routing v7.4.24` (5 CVEs de §5 de `SECURITY.md`). Desviaciones abiertas: **R1** (sin TLS), **R7** (PHP 8.3.6), **R9** (Composer 2.10.0). Rollback: §6 (`git checkout 82a7086` + `composer install --no-dev` + restaurar `db.sql.gz` si hace falta) |
